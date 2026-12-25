@@ -97,7 +97,7 @@ To emit a message from any service or controller:
 ```typescript
 import dualModeEventBus from '../../core/events/dualModeEventBus.js';
 
-await dualModeEventBus.publish('ORDER_COMPLETED', {
+await dualModeEventBus.emitEvent('ORDER_COMPLETED', {
     orderId: 'order_1001',
     amount: 150.00,
     email: 'buyer@domain.com'
@@ -107,23 +107,24 @@ await dualModeEventBus.publish('ORDER_COMPLETED', {
 ---
 
 ### B. Subscribing to an Event (Universal Call)
-Register your event listener inside `src/core/events/listeners/index.ts` so it loads on server boot:
+Register your event listener inside `src/core/events/listeners/index.ts` (TypeScript) so it loads on server boot:
 ```typescript
 import { IEventBus } from '../eventBus.interface.js';
 import logger from '../../logger/structuredLogger.js';
 
 export function registerListeners(eventBus: IEventBus): void {
-    eventBus.subscribe('ORDER_COMPLETED', async (payload: any) => {
+    eventBus.onEvent('ORDER_COMPLETED', async (payload: any) => {
         logger.info(`📥 [Subscriber] Processing order ${payload.orderId}...`);
         // Add business logic here
     });
 }
 ```
+> **Note (JavaScript Edition):** `src/core/events/listeners/index.js` exports `registerAllListeners()` and registers listeners via `eventBus.onEvent(...)`.
 
 ---
 
 ### C. Broker Mechanics under the hood:
 
 * **Redis Pub/Sub**: Subscribes to the channel named `ORDER_COMPLETED` using Node Redis client, fanning out received messages dynamically to registered local callbacks in memory.
-* **RabbitMQ**: Asserts a dedicated, unique queue named `q_ORDER_COMPLETED_<AppName>_<HandlerName>` bound to a fanout exchange, ensuring every listener gets its own duplicate copy of the published event (broadcasting pub/sub semantics).
-* **Apache Kafka**: Subscribes the consumer to a global topic. Incoming events are routed using message keys (e.g. `'ORDER_COMPLETED'`) to registered handler arrays in memory from a single consume loop, preventing multiple consumer execution crash states.
+* **RabbitMQ**: Asserts a durable queue named `q_ORDER_COMPLETED_<AppName>_<HandlerName>` bound to the durable `topic` exchange (`app_events`) using `eventName` as the routing key, ensuring every listener gets its own copy of matching events.
+* **Apache Kafka**: Subscribes the consumer to the `app_events` topic. Incoming events are routed using message keys (e.g. `'ORDER_COMPLETED'`) to registered handler arrays in memory from a single consume loop, preventing multiple consumer execution crash states.

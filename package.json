@@ -4,6 +4,13 @@
   "description": "Interactive CLI initializer for production-ready Node.js Express APIs",
   "type": "module",
   "main": "index.js",
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test:smoke": "node scripts/smoke-test.js"
+  },
   "bin": {
     "create-base-backend": "./index.js"
   },

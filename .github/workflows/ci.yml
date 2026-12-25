@@ -1,0 +1,46 @@
+name: CLI Smoke Test Matrix
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  smoke-matrix:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout create-base-backend
+      uses: actions/checkout@v4
+      with:
+        path: create-base-backend
+
+    - name: Checkout TypeScript starter
+      uses: actions/checkout@v4
+      with:
+        repository: aditya3012singh/production-express-typescript-starter
+        path: backend-ts-starter
+
+    - name: Checkout JavaScript starter
+      uses: actions/checkout@v4
+      with:
+        repository: aditya3012singh/initial-backend-js
+        path: backend
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+
+    - name: Install CLI dependencies
+      working-directory: create-base-backend
+      run: npm ci
+
+    - name: Install TypeScript starter dependencies
+      working-directory: backend-ts-starter
+      run: npm ci
+
+    - name: Run 12-combination scaffold smoke tests
+      working-directory: create-base-backend
+      run: npm run test:smoke
